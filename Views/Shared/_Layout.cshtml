@@ -1,0 +1,193 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject UserManager<AdminUser> UserManager
+@{
+    var currentUser = User.Identity?.IsAuthenticated == true
+        ? await UserManager.GetUserAsync(User)
+        : null;
+    var displayName = currentUser?.FullName ?? "Administrator";
+    var displayEmail = currentUser?.Email ?? "";
+    var initials = string.Concat(displayName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Where(p => !p.EndsWith('.'))
+        .Take(2)
+        .Select(p => char.ToUpperInvariant(p[0])));
+    if (string.IsNullOrEmpty(initials)) { initials = "AD"; }
+
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    string NavActive(string controller, params string[] actions)
+    {
+        if (!string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase))
+            return "";
+        if (actions.Length == 0 || actions.Any(a => string.Equals(currentAction, a, StringComparison.OrdinalIgnoreCase)))
+            return "active";
+        return "";
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — EduCore SMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="app-body">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-shell">
+        <!-- Sidebar Navigation -->
+        <aside class="app-sidebar" id="appSidebar" aria-label="Main navigation">
+            <div class="sidebar-brand">
+                <a asp-controller="Dashboard" asp-action="Index" class="d-flex align-items-center gap-2 text-decoration-none">
+                    <span class="brand-emblem">
+                        <i class="bi bi-mortarboard-fill"></i>
+                    </span>
+                    <div class="brand-text">
+                        <span class="brand-name">EduCore</span>
+                        <span class="brand-sub">Student Management</span>
+                    </div>
+                </a>
+                <button type="button" class="btn-close btn-close-white d-lg-none" id="sidebarCloseBtn" aria-label="Close sidebar"></button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Overview</div>
+                <a asp-controller="Dashboard" asp-action="Index" class="sidebar-link @NavActive("Dashboard")">
+                    <i class="bi bi-grid-1x2-fill"></i>
+                    <span>Dashboard</span>
+                </a>
+
+                <div class="nav-section-label">Academic</div>
+                <a asp-controller="Students" asp-action="Index" class="sidebar-link @NavActive("Students", "Index", "Details", "Edit")">
+                    <i class="bi bi-people-fill"></i>
+                    <span>Students</span>
+                </a>
+                <a asp-controller="Students" asp-action="Create" class="sidebar-link @NavActive("Students", "Create")">
+                    <i class="bi bi-person-plus-fill"></i>
+                    <span>Add Student</span>
+                </a>
+                <a asp-controller="Courses" asp-action="Index" class="sidebar-link @NavActive("Courses", "Index", "Details", "Edit")">
+                    <i class="bi bi-journal-bookmark-fill"></i>
+                    <span>Courses</span>
+                </a>
+                <a asp-controller="Courses" asp-action="Create" class="sidebar-link @NavActive("Courses", "Create")">
+                    <i class="bi bi-plus-square-fill"></i>
+                    <span>Add Course</span>
+                </a>
+
+                <div class="nav-section-label">Account</div>
+                <a asp-controller="Account" asp-action="Profile" class="sidebar-link @NavActive("Account", "Profile")">
+                    <i class="bi bi-person-badge-fill"></i>
+                    <span>Admin Profile</span>
+                </a>
+                <a asp-controller="Account" asp-action="ChangePassword" class="sidebar-link @NavActive("Account", "ChangePassword")">
+                    <i class="bi bi-shield-lock-fill"></i>
+                    <span>Change Password</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-user">
+                    <div class="user-avatar-sm">@initials</div>
+                    <div class="sidebar-user-info">
+                        <div class="sidebar-user-name text-truncate">@displayName</div>
+                        <div class="sidebar-user-role">Administrator</div>
+                    </div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" class="sidebar-logout-btn" title="Sign out">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Sign Out</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="app-main">
+            <header class="app-topbar">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                    <button type="button" class="topbar-icon-btn d-lg-none" id="sidebarToggleBtn" aria-label="Open navigation menu">
+                        <i class="bi bi-list fs-4"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <h1 class="topbar-title text-truncate">@(ViewData["PageHeading"] ?? ViewData["Title"] ?? "Dashboard")</h1>
+                        @if (ViewData["PageSubtitle"] is string subtitle && !string.IsNullOrWhiteSpace(subtitle))
+                        {
+                            <p class="topbar-subtitle text-truncate mb-0">@subtitle</p>
+                        }
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 gap-md-3">
+                    <form asp-controller="Students" asp-action="Index" method="get" class="topbar-search d-none d-md-flex" role="search">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="searchTerm" class="form-control" placeholder="Search students..." aria-label="Quick search students" />
+                    </form>
+
+                    <a asp-controller="Students" asp-action="Create" class="btn btn-primary btn-sm topbar-cta d-none d-sm-inline-flex align-items-center gap-1">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Add Student</span>
+                    </a>
+
+                    <div class="dropdown">
+                        <button class="topbar-profile-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="user-avatar-sm avatar-primary">@initials</span>
+                            <span class="d-none d-xl-inline text-truncate" style="max-width: 140px;">@displayName</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2">
+                            <li class="px-3 py-2 border-bottom">
+                                <div class="fw-semibold small text-dark">@displayName</div>
+                                <div class="text-muted small text-truncate" style="max-width: 210px;">@displayEmail</div>
+                            </li>
+                            <li>
+                                <a class="dropdown-item py-2" asp-controller="Account" asp-action="Profile">
+                                    <i class="bi bi-person-badge me-2 text-muted"></i>Admin Profile
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item py-2" asp-controller="Account" asp-action="ChangePassword">
+                                    <i class="bi bi-shield-lock me-2 text-muted"></i>Change Password
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider my-1" /></li>
+                            <li>
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="dropdown-item py-2 text-danger">
+                                        <i class="bi bi-box-arrow-right me-2"></i>Sign Out
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <main class="app-content">
+                <partial name="_ToastNotifications" />
+                @RenderBody()
+            </main>
+
+            <footer class="app-footer">
+                <div>&copy; @DateTime.Now.Year <strong>EduCore SMS</strong> — Student Management System</div>
+                <div class="text-muted d-none d-sm-block">ASP.NET Core MVC &middot; Entity Framework Core &middot; SQL Server</div>
+            </footer>
+        </div>
+    </div>
+
+    <partial name="_ConfirmDeleteModal" />
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

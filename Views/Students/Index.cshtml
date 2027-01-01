@@ -1,0 +1,315 @@
+@model StudentIndexViewModel
+@{
+    ViewData["Title"] = "Students";
+    ViewData["PageHeading"] = "Students";
+    ViewData["PageSubtitle"] = "Search, filter, manage, and export student records";
+
+    string AvatarTone(int id) => $"avatar-tone-{Math.Abs(id) % 6}";
+    string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+
+    var hasActiveFilters = !string.IsNullOrWhiteSpace(Model.SearchTerm) || Model.CourseId.HasValue || Model.Status.HasValue;
+    var paged = Model.Students;
+    var startPage = Math.Max(1, paged.PageIndex - 2);
+    var endPage = Math.Min(paged.TotalPages, paged.PageIndex + 2);
+}
+
+<!-- Mini Summary Bar -->
+<div class="row g-3 mb-4">
+    <div class="col-4">
+        <a asp-action="Index" class="surface-card p-3 d-flex align-items-center justify-content-between text-decoration-none text-dark">
+            <div>
+                <div class="text-muted small fw-semibold">All Records</div>
+                <div class="fs-4 fw-bold lh-sm">@Model.TotalStudentsCount</div>
+            </div>
+            <span class="kpi-icon d-none d-sm-inline-flex" style="width: 40px; height: 40px; background: #eef2ff; color: #4f46e5;">
+                <i class="bi bi-people-fill fs-5"></i>
+            </span>
+        </a>
+    </div>
+    <div class="col-4">
+        <a asp-action="Index" asp-route-status="@StudentStatus.Active" class="surface-card p-3 d-flex align-items-center justify-content-between text-decoration-none text-dark">
+            <div>
+                <div class="text-muted small fw-semibold">Active</div>
+                <div class="fs-4 fw-bold text-success lh-sm">@Model.ActiveStudentsCount</div>
+            </div>
+            <span class="kpi-icon d-none d-sm-inline-flex" style="width: 40px; height: 40px; background: #ecfdf5; color: #059669;">
+                <i class="bi bi-check-circle-fill fs-5"></i>
+            </span>
+        </a>
+    </div>
+    <div class="col-4">
+        <a asp-action="Index" asp-route-status="@StudentStatus.Inactive" class="surface-card p-3 d-flex align-items-center justify-content-between text-decoration-none text-dark">
+            <div>
+                <div class="text-muted small fw-semibold">Inactive</div>
+                <div class="fs-4 fw-bold text-secondary lh-sm">@Model.InactiveStudentsCount</div>
+            </div>
+            <span class="kpi-icon d-none d-sm-inline-flex" style="width: 40px; height: 40px; background: #f1f5f9; color: #64748b;">
+                <i class="bi bi-pause-circle-fill fs-5"></i>
+            </span>
+        </a>
+    </div>
+</div>
+
+<div class="surface-card">
+    <!-- Filter Toolbar -->
+    <div class="surface-card-header d-block">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+                <h2 class="h6 fw-bold mb-0">Student Directory</h2>
+                <p class="text-muted small mb-0">
+                    @if (paged.TotalCount > 0)
+                    {
+                        <span>Showing <strong>@paged.FirstItemIndex–@paged.LastItemIndex</strong> of <strong>@paged.TotalCount</strong> student(s)</span>
+                    }
+                    else
+                    {
+                        <span>No matching students found</span>
+                    }
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-action="Export"
+                   asp-route-searchTerm="@Model.SearchTerm"
+                   asp-route-courseId="@Model.CourseId"
+                   asp-route-status="@Model.Status"
+                   class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-download me-1"></i>Export CSV
+                </a>
+                <a asp-action="Create" class="btn btn-sm btn-primary">
+                    <i class="bi bi-person-plus-fill me-1"></i>Add Student
+                </a>
+            </div>
+        </div>
+
+        <form asp-action="Index" method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="page" value="1" />
+
+            <div class="col-12 col-md-4">
+                <label class="form-label small fw-semibold text-secondary mb-1" for="searchTerm">Search</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="search" id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
+                           class="form-control border-start-0 ps-0" placeholder="Name, email, ID, or phone..." />
+                </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold text-secondary mb-1" for="courseId">Course</label>
+                <select id="courseId" name="courseId" class="form-select form-select-sm" data-autosubmit>
+                    <option value="">All Courses</option>
+                    @foreach (var opt in Model.CourseOptions)
+                    {
+                        <option value="@opt.Value" selected="@opt.Selected">@opt.Text</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-semibold text-secondary mb-1" for="status">Status</label>
+                <select id="status" name="status" class="form-select form-select-sm" data-autosubmit>
+                    <option value="">All Statuses</option>
+                    <option value="@StudentStatus.Active" selected="@(Model.Status == StudentStatus.Active)">Active</option>
+                    <option value="@StudentStatus.Inactive" selected="@(Model.Status == StudentStatus.Inactive)">Inactive</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-semibold text-secondary mb-1" for="sortOrder">Sort By</label>
+                <select id="sortOrder" name="sortOrder" class="form-select form-select-sm" data-autosubmit>
+                    <option value="newest" selected="@(Model.SortOrder == "newest")">Newest Added</option>
+                    <option value="name_asc" selected="@(Model.SortOrder == "name_asc")">Name (A–Z)</option>
+                    <option value="name_desc" selected="@(Model.SortOrder == "name_desc")">Name (Z–A)</option>
+                    <option value="admission_desc" selected="@(Model.SortOrder == "admission_desc")">Admission (Latest)</option>
+                    <option value="admission_asc" selected="@(Model.SortOrder == "admission_asc")">Admission (Oldest)</option>
+                    <option value="code_asc" selected="@(Model.SortOrder == "code_asc")">Student ID (Asc)</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1" title="Apply filters">
+                    <i class="bi bi-funnel"></i>
+                </button>
+                @if (hasActiveFilters)
+                {
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary" title="Reset filters">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+
+    <!-- Students Table -->
+    @if (paged.Items.Any())
+    {
+        <div class="table-responsive">
+            <table class="table app-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Student</th>
+                        <th>Email &amp; Phone</th>
+                        <th>Course</th>
+                        <th>Admission Date</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in paged.Items)
+                    {
+                        <tr>
+                            <td><span class="student-code-tag">@s.StudentCode</span></td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="avatar-circle @AvatarTone(s.Id)">@Initials(s.FullName)</span>
+                                    <div class="min-w-0">
+                                        <a asp-action="Details" asp-route-id="@s.Id" class="fw-semibold text-dark text-decoration-none d-block text-truncate">
+                                            @s.FullName
+                                        </a>
+                                        <span class="text-muted small">@s.Gender</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="small text-dark">@s.Email</div>
+                                <div class="small text-muted">@s.PhoneNumber</div>
+                            </td>
+                            <td>
+                                <a asp-controller="Courses" asp-action="Details" asp-route-id="@s.CourseId" class="text-decoration-none">
+                                    <span class="course-badge">
+                                        <i class="bi bi-journal-bookmark"></i>@s.CourseCode
+                                    </span>
+                                    <div class="small text-secondary mt-1">@s.CourseName</div>
+                                </a>
+                            </td>
+                            <td class="text-secondary text-nowrap">@s.AdmissionDate.ToString("MMM dd, yyyy")</td>
+                            <td>
+                                <form asp-action="ToggleStatus" asp-route-id="@s.Id" method="post" class="d-inline">
+                                    <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                    <button type="submit" class="border-0 bg-transparent p-0" title="Click to toggle status">
+                                        @if (s.Status == StudentStatus.Active)
+                                        {
+                                            <span class="status-pill status-active"><span class="status-dot"></span>Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-pill status-inactive"><span class="status-dot"></span>Inactive</span>
+                                        }
+                                    </button>
+                                </form>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary table-action-btn" title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary table-action-btn ms-1" title="Edit Student">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger table-action-btn ms-1"
+                                        title="Delete Student"
+                                        data-delete-trigger
+                                        data-delete-url="@Url.Action("Delete", "Students", new { id = s.Id })"
+                                        data-delete-title="Delete Student Record"
+                                        data-delete-message="Are you sure you want to permanently remove this student from the system?"
+                                        data-delete-name="@s.FullName"
+                                        data-delete-code="@s.StudentCode">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 px-4 py-3 border-top bg-light-subtle rounded-bottom-4">
+            <form asp-action="Index" method="get" class="d-flex align-items-center gap-2 small text-muted">
+                <input type="hidden" name="searchTerm" value="@Model.SearchTerm" />
+                <input type="hidden" name="courseId" value="@Model.CourseId" />
+                <input type="hidden" name="status" value="@Model.Status" />
+                <input type="hidden" name="sortOrder" value="@Model.SortOrder" />
+                <input type="hidden" name="page" value="1" />
+                <span>Rows per page:</span>
+                <select name="pageSize" class="form-select form-select-sm" style="width: 72px;" data-autosubmit>
+                    @foreach (var size in new[] { 5, 10, 25, 50 })
+                    {
+                        <option value="@size" selected="@(Model.PageSize == size)">@size</option>
+                    }
+                </select>
+                <span class="ms-2 d-none d-sm-inline">Page @paged.PageIndex of @paged.TotalPages</span>
+            </form>
+
+            <nav aria-label="Student list pagination">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(!paged.HasPreviousPage ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-page="@(paged.PageIndex - 1)"
+                           asp-route-pageSize="@Model.PageSize"
+                           asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-courseId="@Model.CourseId"
+                           asp-route-status="@Model.Status"
+                           asp-route-sortOrder="@Model.SortOrder"
+                           aria-label="Previous">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+
+                    @for (var p = startPage; p <= endPage; p++)
+                    {
+                        <li class="page-item @(p == paged.PageIndex ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-page="@p"
+                               asp-route-pageSize="@Model.PageSize"
+                               asp-route-searchTerm="@Model.SearchTerm"
+                               asp-route-courseId="@Model.CourseId"
+                               asp-route-status="@Model.Status"
+                               asp-route-sortOrder="@Model.SortOrder">@p</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(!paged.HasNextPage ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-page="@(paged.PageIndex + 1)"
+                           asp-route-pageSize="@Model.PageSize"
+                           asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-courseId="@Model.CourseId"
+                           asp-route-status="@Model.Status"
+                           asp-route-sortOrder="@Model.SortOrder"
+                           aria-label="Next">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-search"></i></div>
+            <h3 class="h6 fw-bold mb-1">No students matched your criteria</h3>
+            <p class="text-muted small mb-3">
+                @(hasActiveFilters ? "Try adjusting your search query or clearing the active filters." : "Add your first student to start building your directory.")
+            </p>
+            <div class="d-flex justify-content-center gap-2">
+                @if (hasActiveFilters)
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Clear Filters</a>
+                }
+                <a asp-action="Create" class="btn btn-primary btn-sm">
+                    <i class="bi bi-person-plus me-1"></i>Add Student
+                </a>
+            </div>
+        </div>
+    }
+</div>

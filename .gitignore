@@ -1,0 +1,52 @@
+## .NET / ASP.NET Core / Visual Studio .gitignore
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio & VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+.idea/
+
+# Rider / JetBrains
+*.DotSettings.user
+
+# ASP.NET Core secrets / local overrides
+appsettings.Local.json
+secrets.json
+
+# Entity Framework local databases (if created in project folder)
+*.mdf
+*.ldf
+*.ndf
+*.db
+*.db-shm
+*.db-wal
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary / test output
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+publish/

@@ -1,0 +1,87 @@
+@model StudentFormViewModel
+@{
+    var isEdit = Model.Id > 0;
+}
+
+<div asp-validation-summary="ModelOnly" role="alert"></div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <label class="form-label fw-semibold small text-secondary">Student ID</label>
+        @if (isEdit && !string.IsNullOrEmpty(Model.StudentCode))
+        {
+            <input type="text" class="form-control bg-light font-monospace fw-semibold" value="@Model.StudentCode" readonly />
+        }
+        else
+        {
+            <div class="form-control bg-light text-muted d-flex align-items-center gap-2">
+                <i class="bi bi-magic text-primary"></i>
+                <span>Auto-generated on save</span>
+            </div>
+        }
+    </div>
+
+    <div class="col-md-8">
+        <label asp-for="FullName" class="form-label fw-semibold small text-secondary">Full Name <span class="text-danger">*</span></label>
+        <input asp-for="FullName" class="form-control" placeholder="e.g., Aarav Sharma" />
+        <span asp-validation-for="FullName"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Email" class="form-label fw-semibold small text-secondary">Email Address <span class="text-danger">*</span></label>
+        <input asp-for="Email" type="email" class="form-control" placeholder="student@campus.edu" />
+        <span asp-validation-for="Email"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="PhoneNumber" class="form-label fw-semibold small text-secondary">Phone Number <span class="text-danger">*</span></label>
+        <input asp-for="PhoneNumber" type="tel" class="form-control" placeholder="+91 98251 10411" />
+        <span asp-validation-for="PhoneNumber"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Gender" class="form-label fw-semibold small text-secondary">Gender <span class="text-danger">*</span></label>
+        <select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()" class="form-select">
+            <option value="">Select gender...</option>
+        </select>
+        <span asp-validation-for="Gender"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="DateOfBirth" class="form-label fw-semibold small text-secondary">Date of Birth <span class="text-danger">*</span></label>
+        <input asp-for="DateOfBirth" type="date" class="form-control" />
+        <span asp-validation-for="DateOfBirth"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="AdmissionDate" class="form-label fw-semibold small text-secondary">Admission Date <span class="text-danger">*</span></label>
+        <input asp-for="AdmissionDate" type="date" class="form-control" />
+        <span asp-validation-for="AdmissionDate"></span>
+    </div>
+
+    <div class="col-md-8">
+        <label asp-for="CourseId" class="form-label fw-semibold small text-secondary">Enrolled Course <span class="text-danger">*</span></label>
+        <select asp-for="CourseId" asp-items="Model.CourseOptions" class="form-select">
+            <option value="">Select a course...</option>
+        </select>
+        <span asp-validation-for="CourseId"></span>
+        @if (!Model.CourseOptions.Any())
+        {
+            <div class="form-text text-warning">
+                No active courses found. <a asp-controller="Courses" asp-action="Create">Create a course first</a>.
+            </div>
+        }
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Status" class="form-label fw-semibold small text-secondary">Student Status <span class="text-danger">*</span></label>
+        <select asp-for="Status" asp-items="Html.GetEnumSelectList<StudentStatus>()" class="form-select"></select>
+        <span asp-validation-for="Status"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Address" class="form-label fw-semibold small text-secondary">Residential Address <span class="text-danger">*</span></label>
+        <textarea asp-for="Address" class="form-control" rows="3" placeholder="Street address, apartment, city, state..."></textarea>
+        <span asp-validation-for="Address"></span>
+    </div>
+</div>

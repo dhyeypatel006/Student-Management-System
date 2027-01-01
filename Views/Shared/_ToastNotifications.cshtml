@@ -1,0 +1,32 @@
+@if (TempData["SuccessMessage"] is string successMsg)
+{
+    <div class="alert alert-success alert-dismissible fade show app-alert shadow-sm" role="alert" data-auto-dismiss="5000">
+        <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+        <span>@successMsg</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] is string errorMsg)
+{
+    <div class="alert alert-danger alert-dismissible fade show app-alert shadow-sm" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+        <span>@errorMsg</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["WarningMessage"] is string warningMsg)
+{
+    <div class="alert alert-warning alert-dismissible fade show app-alert shadow-sm" role="alert" data-auto-dismiss="6000">
+        <i class="bi bi-exclamation-circle-fill me-2 fs-5"></i>
+        <span>@warningMsg</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["InfoMessage"] is string infoMsg)
+{
+    <div class="alert alert-info alert-dismissible fade show app-alert shadow-sm" role="alert" data-auto-dismiss="5000">
+        <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+        <span>@infoMsg</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}

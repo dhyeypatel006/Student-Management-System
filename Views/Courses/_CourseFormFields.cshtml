@@ -1,0 +1,54 @@
+@model CourseFormViewModel
+
+<div asp-validation-summary="ModelOnly" role="alert"></div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <label asp-for="CourseCode" class="form-label fw-semibold small text-secondary">Course Code <span class="text-danger">*</span></label>
+        <input asp-for="CourseCode" class="form-control text-uppercase font-monospace" placeholder="e.g., CS-301" />
+        <span asp-validation-for="CourseCode"></span>
+    </div>
+
+    <div class="col-md-8">
+        <label asp-for="Name" class="form-label fw-semibold small text-secondary">Course Name <span class="text-danger">*</span></label>
+        <input asp-for="Name" class="form-control" placeholder="e.g., Computer Science" />
+        <span asp-validation-for="Name"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Department" class="form-label fw-semibold small text-secondary">Department <span class="text-danger">*</span></label>
+        <input asp-for="Department" class="form-control" placeholder="e.g., Engineering & Computing" />
+        <span asp-validation-for="Department"></span>
+    </div>
+
+    <div class="col-md-2 col-4">
+        <label asp-for="DurationMonths" class="form-label fw-semibold small text-secondary">Duration (Mo) <span class="text-danger">*</span></label>
+        <input asp-for="DurationMonths" type="number" min="1" max="72" class="form-control" />
+        <span asp-validation-for="DurationMonths"></span>
+    </div>
+
+    <div class="col-md-2 col-4">
+        <label asp-for="Credits" class="form-label fw-semibold small text-secondary">Credits <span class="text-danger">*</span></label>
+        <input asp-for="Credits" type="number" min="1" max="20" class="form-control" />
+        <span asp-validation-for="Credits"></span>
+    </div>
+
+    <div class="col-md-2 col-4">
+        <label asp-for="MaxCapacity" class="form-label fw-semibold small text-secondary">Capacity</label>
+        <input asp-for="MaxCapacity" type="number" min="1" max="1000" class="form-control" placeholder="50" />
+        <span asp-validation-for="MaxCapacity"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Description" class="form-label fw-semibold small text-secondary">Course Description</label>
+        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Summarize curriculum highlights, goals, and competencies..."></textarea>
+        <span asp-validation-for="Description"></span>
+    </div>
+
+    <div class="col-12">
+        <div class="form-check form-switch">
+            <input asp-for="IsActive" class="form-check-input" role="switch" />
+            <label asp-for="IsActive" class="form-check-label fw-medium small text-secondary"></label>
+        </div>
+    </div>
+</div>

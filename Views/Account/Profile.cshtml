@@ -1,0 +1,105 @@
+@model AdminProfileViewModel
+@{
+    ViewData["Title"] = "Admin Profile";
+    ViewData["PageHeading"] = "Admin Profile";
+    ViewData["PageSubtitle"] = "Manage your administrator details and account security";
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="surface-card h-100">
+            <div class="profile-hero rounded-bottom-0">
+                @{
+                    var initials = string.Concat(Model.FullName
+                        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                        .Where(p => !p.EndsWith('.'))
+                        .Take(2)
+                        .Select(p => char.ToUpperInvariant(p[0])));
+                    if (string.IsNullOrEmpty(initials)) { initials = "AD"; }
+                }
+                <div class="avatar-circle avatar-lg bg-white text-primary shadow mb-3">@initials</div>
+                <h3 class="h5 fw-bold mb-1">@Model.FullName</h3>
+                <div class="small text-white-50 mb-2">@Model.Department</div>
+                <span class="badge bg-light bg-opacity-25 text-white border border-light border-opacity-25">
+                    <i class="bi bi-shield-check me-1"></i>Administrator
+                </span>
+            </div>
+            <div class="surface-card-body">
+                <div class="d-flex flex-column gap-3 small">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="text-muted"><i class="bi bi-envelope me-2"></i>Email</span>
+                        <span class="fw-medium text-break">@Model.Email</span>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="text-muted"><i class="bi bi-calendar3 me-2"></i>Member Since</span>
+                        <span class="fw-medium">@Model.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</span>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="text-muted"><i class="bi bi-clock-history me-2"></i>Last Sign In</span>
+                        <span class="fw-medium">
+                            @(Model.LastLoginAt.HasValue ? Model.LastLoginAt.Value.ToLocalTime().ToString("MMM dd, HH:mm") : "Current session")
+                        </span>
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+                <a asp-action="ChangePassword" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-key me-2"></i>Change Password
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="surface-card">
+            <div class="surface-card-header">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Profile Information</h2>
+                    <p class="text-muted small mb-0">Keep your display name, department, and contact number up to date.</p>
+                </div>
+            </div>
+            <div class="surface-card-body">
+                <form asp-action="Profile" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="Email" class="form-label fw-semibold small text-secondary"></label>
+                            <input asp-for="Email" class="form-control bg-light" readonly />
+                            <div class="form-text">Your login email is managed securely by ASP.NET Core Identity.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label fw-semibold small text-secondary"></label>
+                            <input asp-for="FullName" class="form-control" placeholder="Enter your full name" />
+                            <span asp-validation-for="FullName"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Department" class="form-label fw-semibold small text-secondary"></label>
+                            <input asp-for="Department" class="form-control" placeholder="e.g., Academic Administration" />
+                            <span asp-validation-for="Department"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="PhoneNumber" class="form-label fw-semibold small text-secondary"></label>
+                            <input asp-for="PhoneNumber" class="form-control" placeholder="+91 98765 43210" />
+                            <span asp-validation-for="PhoneNumber"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">Back to Dashboard</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check2 me-1"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

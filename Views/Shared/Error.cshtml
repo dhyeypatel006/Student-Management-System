@@ -1,0 +1,27 @@
+﻿@model ErrorViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Something Went Wrong";
+}
+
+<div class="min-vh-100 d-flex align-items-center justify-content-center p-4">
+    <div class="auth-card text-center">
+        <div class="delete-modal-icon mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.8rem;">
+            <i class="bi bi-exclamation-octagon-fill"></i>
+        </div>
+        <h1 class="h3 fw-bold mb-2">Unexpected Error</h1>
+        <p class="text-muted mb-3">
+            An unexpected error occurred while processing your request. The incident has been logged for review.
+        </p>
+        @if (Model.ShowRequestId)
+        {
+            <div class="small bg-light border rounded-3 py-2 px-3 mb-4">
+                <span class="text-muted">Request ID:</span>
+                <code class="ms-1">@Model.RequestId</code>
+            </div>
+        }
+        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary px-4">
+            <i class="bi bi-house-door me-1"></i>Return to Dashboard
+        </a>
+    </div>
+</div>

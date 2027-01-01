@@ -1,0 +1,165 @@
+@model CourseIndexViewModel
+@{
+    ViewData["Title"] = "Courses";
+    ViewData["PageHeading"] = "Courses";
+    ViewData["PageSubtitle"] = "Manage academic programs, capacities, and student assignments";
+}
+
+<!-- Summary Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-4">
+        <div class="surface-card p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Total Courses</div>
+                <div class="fs-4 fw-bold lh-sm">@Model.TotalCourses</div>
+            </div>
+            <span class="kpi-icon d-none d-sm-inline-flex" style="width: 40px; height: 40px; background: #f0f9ff; color: #0284c7;">
+                <i class="bi bi-journal-bookmark-fill fs-5"></i>
+            </span>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="surface-card p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Active Programs</div>
+                <div class="fs-4 fw-bold text-success lh-sm">@Model.ActiveCourses</div>
+            </div>
+            <span class="kpi-icon d-none d-sm-inline-flex" style="width: 40px; height: 40px; background: #ecfdf5; color: #059669;">
+                <i class="bi bi-check2-circle fs-5"></i>
+            </span>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="surface-card p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Enrolled Students</div>
+                <div class="fs-4 fw-bold text-primary lh-sm">@Model.TotalEnrolledStudents</div>
+            </div>
+            <span class="kpi-icon d-none d-sm-inline-flex" style="width: 40px; height: 40px; background: #eef2ff; color: #4f46e5;">
+                <i class="bi bi-people-fill fs-5"></i>
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Toolbar -->
+<div class="surface-card mb-4">
+    <div class="surface-card-body py-3">
+        <form asp-action="Index" method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="search" name="searchTerm" value="@Model.SearchTerm" class="form-control border-start-0 ps-0" placeholder="Search by code, course name, or department..." />
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <select name="statusFilter" class="form-select form-select-sm" data-autosubmit>
+                    <option value="">All Statuses</option>
+                    <option value="active" selected="@(Model.StatusFilter == "active")">Active Only</option>
+                    <option value="inactive" selected="@(Model.StatusFilter == "inactive")">Inactive Only</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4 d-flex justify-content-md-end gap-2">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Filter</button>
+                @if (!string.IsNullOrWhiteSpace(Model.SearchTerm) || !string.IsNullOrWhiteSpace(Model.StatusFilter))
+                {
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Reset</a>
+                }
+                <a asp-action="Create" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Add Course
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Course Grid -->
+@if (Model.Courses.Any())
+{
+    <div class="row g-4">
+        @foreach (var c in Model.Courses)
+        {
+            var barColor = c.UtilizationPercent >= 90 ? "bg-danger"
+                : c.UtilizationPercent >= 70 ? "bg-warning"
+                : "bg-primary";
+            <div class="col-12 col-md-6 col-xl-4">
+                <div class="course-card">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                        <span class="course-badge">@c.CourseCode</span>
+                        @if (c.IsActive)
+                        {
+                            <span class="status-pill status-active"><span class="status-dot"></span>Active</span>
+                        }
+                        else
+                        {
+                            <span class="status-pill status-inactive"><span class="status-dot"></span>Inactive</span>
+                        }
+                    </div>
+
+                    <h2 class="h5 fw-bold mb-1">
+                        <a asp-action="Details" asp-route-id="@c.Id" class="text-dark text-decoration-none">@c.Name</a>
+                    </h2>
+                    <div class="small text-primary fw-medium mb-2">@c.Department</div>
+
+                    <p class="small text-muted flex-grow-1 mb-3">
+                        @(string.IsNullOrWhiteSpace(c.Description) ? "No course description provided." : c.Description)
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-3 small text-secondary mb-3">
+                        <span><i class="bi bi-clock me-1"></i>@c.DurationMonths mo</span>
+                        <span><i class="bi bi-award me-1"></i>@c.Credits credits</span>
+                        <span><i class="bi bi-people me-1"></i>@c.StudentCount enrolled</span>
+                    </div>
+
+                    @if (c.MaxCapacity.HasValue)
+                    {
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-muted">Seat utilization</span>
+                                <span class="fw-semibold text-dark">@c.StudentCount / @c.MaxCapacity (@c.UtilizationPercent%)</span>
+                            </div>
+                            <div class="progress progress-thin">
+                                <div class="progress-bar @barColor" style="width: @c.UtilizationPercent%"></div>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="d-flex gap-2 pt-3 border-top mt-auto">
+                        <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary flex-grow-1">
+                            <i class="bi bi-people me-1"></i>Manage &amp; Assign
+                        </a>
+                        <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary table-action-btn" title="Edit Course">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger table-action-btn"
+                                title="Delete Course"
+                                data-delete-trigger
+                                data-delete-url="@Url.Action("Delete", "Courses", new { id = c.Id })"
+                                data-delete-title="Delete Course"
+                                data-delete-message="Are you sure you want to permanently delete this course?"
+                                data-delete-name="@c.Name"
+                                data-delete-code="@c.CourseCode"
+                                data-delete-blocked="@(c.StudentCount > 0 ? "true" : "false")"
+                                data-delete-warning="@(c.StudentCount > 0 ? $"This course currently has {c.StudentCount} enrolled student(s). Reassign or remove them before deleting this course." : "")">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="surface-card">
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-journal-x"></i></div>
+            <h3 class="h6 fw-bold mb-1">No courses found</h3>
+            <p class="text-muted small mb-3">Create a course or clear your search filter to view available programs.</p>
+            <a asp-action="Create" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>Create Course
+            </a>
+        </div>
+    </div>
+}

@@ -1,0 +1,316 @@
+@using System.Text.Json
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["PageHeading"] = "Dashboard";
+    ViewData["PageSubtitle"] = "Real-time overview of students, courses, and enrollment metrics";
+
+    string AvatarTone(int id) => $"avatar-tone-{Math.Abs(id) % 6}";
+    string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+
+    var courseLabelsJson = JsonSerializer.Serialize(Model.CourseStats.Select(c => c.CourseCode));
+    var courseFullNamesJson = JsonSerializer.Serialize(Model.CourseStats.Select(c => c.CourseName));
+    var courseCountsJson = JsonSerializer.Serialize(Model.CourseStats.Select(c => c.StudentCount));
+    var monthLabelsJson = JsonSerializer.Serialize(Model.MonthlyEnrollments.Select(m => m.Label));
+    var monthCountsJson = JsonSerializer.Serialize(Model.MonthlyEnrollments.Select(m => m.Count));
+}
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 g-xl-4 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <a asp-controller="Students" asp-action="Index" class="kpi-card kpi-indigo">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="kpi-label mb-2">Total Students</div>
+                    <div class="kpi-value">@Model.TotalStudents</div>
+                </div>
+                <span class="kpi-icon"><i class="bi bi-people-fill"></i></span>
+            </div>
+            <div class="kpi-footer">
+                <span><i class="bi bi-arrow-up-right-circle me-1 text-primary"></i>@Model.NewThisMonth added this month</span>
+                <i class="bi bi-chevron-right"></i>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <a asp-controller="Students" asp-action="Index" asp-route-status="@StudentStatus.Active" class="kpi-card kpi-emerald">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="kpi-label mb-2">Active Students</div>
+                    <div class="kpi-value">@Model.ActiveStudents</div>
+                </div>
+                <span class="kpi-icon"><i class="bi bi-person-check-fill"></i></span>
+            </div>
+            <div class="kpi-footer">
+                <span><strong class="text-success">@Model.ActiveRatePercentage%</strong> active enrollment rate</span>
+                <i class="bi bi-chevron-right"></i>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <a asp-controller="Students" asp-action="Index" asp-route-status="@StudentStatus.Inactive" class="kpi-card kpi-amber">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="kpi-label mb-2">Inactive Students</div>
+                    <div class="kpi-value">@Model.InactiveStudents</div>
+                </div>
+                <span class="kpi-icon"><i class="bi bi-person-dash-fill"></i></span>
+            </div>
+            <div class="kpi-footer">
+                <span>@(Model.TotalStudents > 0 ? Math.Round(100 - Model.ActiveRatePercentage, 1) : 0)% of total records</span>
+                <i class="bi bi-chevron-right"></i>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <a asp-controller="Courses" asp-action="Index" class="kpi-card kpi-sky">
+            <div class="d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="kpi-label mb-2">Total Courses</div>
+                    <div class="kpi-value">@Model.TotalCourses</div>
+                </div>
+                <span class="kpi-icon"><i class="bi bi-journal-bookmark-fill"></i></span>
+            </div>
+            <div class="kpi-footer">
+                <span>@Model.ActiveCourses active &middot; avg @Model.AverageStudentsPerCourse/course</span>
+                <i class="bi bi-chevron-right"></i>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Analytics Charts Row -->
+<div class="row g-3 g-xl-4 mb-4">
+    <div class="col-12 col-lg-8">
+        <div class="surface-card h-100">
+            <div class="surface-card-header">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Enrollment by Course</h2>
+                    <p class="text-muted small mb-0">Current student distribution across offered programs</p>
+                </div>
+                <a asp-controller="Courses" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                    Manage Courses
+                </a>
+            </div>
+            <div class="surface-card-body">
+                @if (Model.CourseStats.Any())
+                {
+                    <div class="chart-container">
+                        <canvas id="courseDistributionChart"
+                                data-labels="@courseLabelsJson"
+                                data-names="@courseFullNamesJson"
+                                data-counts="@courseCountsJson"></canvas>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state py-4">
+                        <div class="empty-state-icon"><i class="bi bi-bar-chart"></i></div>
+                        <p class="text-muted mb-0">Add courses to visualize enrollment statistics.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="surface-card h-100">
+            <div class="surface-card-header">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Student Status Split</h2>
+                    <p class="text-muted small mb-0">Active vs. inactive learners</p>
+                </div>
+            </div>
+            <div class="surface-card-body d-flex flex-column justify-content-between">
+                <div class="chart-container-sm">
+                    <canvas id="statusSplitChart"
+                            data-active="@Model.ActiveStudents"
+                            data-inactive="@Model.InactiveStudents"></canvas>
+                </div>
+                <div class="row g-2 mt-3 pt-3 border-top text-center">
+                    <div class="col-4">
+                        <div class="fw-bold fs-6 text-dark">@Model.MaleCount</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Male</div>
+                    </div>
+                    <div class="col-4 border-start border-end">
+                        <div class="fw-bold fs-6 text-dark">@Model.FemaleCount</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Female</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold fs-6 text-dark">@Model.OtherGenderCount</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Other</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Trend & Capacity Utilization Row -->
+<div class="row g-3 g-xl-4 mb-4">
+    <div class="col-12 col-lg-7">
+        <div class="surface-card h-100">
+            <div class="surface-card-header">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">6-Month Registration Trend</h2>
+                    <p class="text-muted small mb-0">Monthly student admissions over the last half-year</p>
+                </div>
+            </div>
+            <div class="surface-card-body">
+                <div class="chart-container-sm">
+                    <canvas id="monthlyTrendChart"
+                            data-labels="@monthLabelsJson"
+                            data-counts="@monthCountsJson"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="surface-card h-100">
+            <div class="surface-card-header">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Course Capacity</h2>
+                    <p class="text-muted small mb-0">Enrolled seats vs. maximum capacity</p>
+                </div>
+                <a asp-controller="Courses" asp-action="Create" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-plus-lg"></i> New
+                </a>
+            </div>
+            <div class="surface-card-body">
+                @if (Model.CourseStats.Any())
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var course in Model.CourseStats.Take(5))
+                        {
+                            var barClass = course.UtilizationPercent >= 90 ? "bg-danger"
+                                : course.UtilizationPercent >= 70 ? "bg-warning"
+                                : "bg-primary";
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <a asp-controller="Courses" asp-action="Details" asp-route-id="@course.CourseId" class="text-decoration-none text-dark fw-semibold small text-truncate me-2">
+                                        @course.CourseName
+                                    </a>
+                                    <span class="small text-muted text-nowrap">
+                                        @course.StudentCount@(course.MaxCapacity.HasValue ? $" / {course.MaxCapacity}" : "")
+                                    </span>
+                                </div>
+                                <div class="progress progress-thin">
+                                    <div class="progress-bar @barClass" role="progressbar"
+                                         style="width: @(course.MaxCapacity.HasValue ? course.UtilizationPercent : 20)%"
+                                         aria-valuenow="@course.UtilizationPercent" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted small mb-0">No courses available yet.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recently Registered Students -->
+<div class="surface-card">
+    <div class="surface-card-header">
+        <div>
+            <h2 class="h6 fw-bold mb-0">Recently Registered Students</h2>
+            <p class="text-muted small mb-0">Latest admissions added to the directory</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Students" asp-action="Create" class="btn btn-sm btn-primary">
+                <i class="bi bi-person-plus me-1"></i>Add Student
+            </a>
+            <a asp-controller="Students" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                View All <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+
+    @if (Model.RecentStudents.Any())
+    {
+        <div class="table-responsive">
+            <table class="table app-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Student</th>
+                        <th>Course</th>
+                        <th>Admission Date</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.RecentStudents)
+                    {
+                        <tr>
+                            <td><span class="student-code-tag">@s.StudentCode</span></td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="avatar-circle @AvatarTone(s.Id)">@Initials(s.FullName)</span>
+                                    <div class="min-w-0">
+                                        <a asp-controller="Students" asp-action="Details" asp-route-id="@s.Id" class="fw-semibold text-dark text-decoration-none d-block text-truncate">
+                                            @s.FullName
+                                        </a>
+                                        <span class="text-muted small text-truncate d-block">@s.Email</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="course-badge">
+                                    <i class="bi bi-journal-text"></i>@s.CourseCode
+                                </span>
+                                <span class="small text-secondary ms-1 d-none d-xl-inline">@s.CourseName</span>
+                            </td>
+                            <td class="text-secondary text-nowrap">@s.AdmissionDate.ToString("MMM dd, yyyy")</td>
+                            <td>
+                                @if (s.Status == StudentStatus.Active)
+                                {
+                                    <span class="status-pill status-active"><span class="status-dot"></span>Active</span>
+                                }
+                                else
+                                {
+                                    <span class="status-pill status-inactive"><span class="status-dot"></span>Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-controller="Students" asp-action="Details" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary table-action-btn" title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a asp-controller="Students" asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary table-action-btn ms-1" title="Edit Student">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-people"></i></div>
+            <h3 class="h6 fw-bold mb-1">No students registered yet</h3>
+            <p class="text-muted small mb-3">Get started by adding your first student record.</p>
+            <a asp-controller="Students" asp-action="Create" class="btn btn-primary btn-sm">
+                <i class="bi bi-person-plus me-1"></i>Add First Student
+            </a>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

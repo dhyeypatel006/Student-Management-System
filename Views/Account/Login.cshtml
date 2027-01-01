@@ -1,0 +1,135 @@
+@model LoginViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Admin Sign In";
+}
+
+<div class="auth-wrapper">
+    <!-- Left Showcase Panel -->
+    <section class="auth-showcase d-none d-lg-flex">
+        <div class="position-relative" style="z-index: 1;">
+            <div class="d-flex align-items-center gap-3 mb-5">
+                <span class="brand-emblem" style="width: 46px; height: 46px; font-size: 1.45rem;">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </span>
+                <div>
+                    <div class="fs-4 fw-bold text-white lh-1">EduCore SMS</div>
+                    <div class="small text-white-50 mt-1">Student Management System</div>
+                </div>
+            </div>
+
+            <h1 class="display-6 fw-bold text-white mb-3" style="letter-spacing: -0.025em; max-width: 460px;">
+                Streamline admissions, courses, and student records.
+            </h1>
+            <p class="text-white-50 fs-6 mb-5" style="max-width: 440px;">
+                A modern administrative portal built with ASP.NET Core MVC, Entity Framework Core, SQL Server, and ASP.NET Core Identity.
+            </p>
+
+            <div class="d-flex flex-column gap-3" style="max-width: 440px;">
+                <div class="auth-feature-item">
+                    <span class="auth-feature-icon"><i class="bi bi-bar-chart-line-fill"></i></span>
+                    <div>
+                        <div class="fw-semibold text-white">Real-Time Analytics</div>
+                        <div class="small text-white-50">Track enrollment trends, course utilization, and active status ratios at a glance.</div>
+                    </div>
+                </div>
+                <div class="auth-feature-item">
+                    <span class="auth-feature-icon"><i class="bi bi-people-fill"></i></span>
+                    <div>
+                        <div class="fw-semibold text-white">Complete Lifecycle CRUD</div>
+                        <div class="small text-white-50">Auto-generated Student IDs, instant search, multi-filters, sorting, pagination, and CSV export.</div>
+                    </div>
+                </div>
+                <div class="auth-feature-item">
+                    <span class="auth-feature-icon"><i class="bi bi-shield-check"></i></span>
+                    <div>
+                        <div class="fw-semibold text-white">Enterprise-Grade Security</div>
+                        <div class="small text-white-50">PBKDF2 password hashing, account lockout, CSRF protection, and role-based access control.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="position-relative small text-white-50" style="z-index: 1;">
+            &copy; @DateTime.Now.Year EduCore SMS &middot; Academic Administration Suite
+        </div>
+    </section>
+
+    <!-- Right Sign-In Form -->
+    <section class="auth-form-pane">
+        <div class="auth-card">
+            <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
+                <span class="brand-emblem">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </span>
+                <div>
+                    <div class="fw-bold fs-5 lh-1">EduCore SMS</div>
+                    <div class="text-muted small">Student Management System</div>
+                </div>
+            </div>
+
+            <h2 class="fw-bold fs-3 mb-1" style="letter-spacing: -0.02em;">Welcome back</h2>
+            <p class="text-muted mb-4">Sign in with your administrator credentials to access the dashboard.</p>
+
+            <partial name="_ToastNotifications" />
+
+            <form asp-controller="Account" asp-action="Login" method="post" novalidate>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label fw-semibold small text-secondary"></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted">
+                            <i class="bi bi-envelope"></i>
+                        </span>
+                        <input asp-for="Email" class="form-control border-start-0 ps-0" placeholder="admin@sms.edu" autocomplete="username" autofocus />
+                    </div>
+                    <span asp-validation-for="Email"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label fw-semibold small text-secondary"></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted">
+                            <i class="bi bi-lock"></i>
+                        </span>
+                        <input asp-for="Password" class="form-control border-start-0 border-end-0 ps-0" placeholder="Enter your password" autocomplete="current-password" />
+                        <button class="btn btn-outline-secondary border-start-0 border-secondary-subtle bg-light" type="button" data-toggle-password="Password" aria-label="Show password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password"></span>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div class="form-check">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label small text-secondary"></label>
+                    </div>
+                    <span class="small text-muted">
+                        <i class="bi bi-shield-lock me-1"></i>Admin Only
+                    </span>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Dashboard
+                </button>
+            </form>
+
+            <div class="demo-cred-box mt-4 d-flex align-items-center justify-content-between gap-2">
+                <div>
+                    <div class="fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i>Demo Admin Account</div>
+                    <div class="font-monospace small">admin@sms.edu &middot; Admin@12345</div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" id="fillDemoCredsBtn">
+                    Fill
+                </button>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
